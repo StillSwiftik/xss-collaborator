@@ -91,11 +91,18 @@ py server.py --port 8000 \
 
 ---
 
-## Making it reachable in a lab
+## Making it reachable
 
-The victim's browser must be able to reach your server. For a local lab the
-target machine can hit your LAN IP directly. To expose a local instance over the
-internet, put it behind a tunnel and pass the public address:
+The victim's browser must be able to reach your server over the network.
+
+**No machine of your own? Host it in the cloud** (no local port-forwarding) —
+see [`HOSTING.md`](HOSTING.md) for GitHub Codespaces and one-click deploy from
+this repo to Render. The server honors the `$PORT` that cloud hosts inject and
+auto-points payloads at the public HTTPS address, so it just works once
+deployed.
+
+**Local lab:** the target machine can hit your LAN IP directly, or expose a
+local instance through a tunnel:
 
 ```bash
 # in one terminal
@@ -105,8 +112,8 @@ ngrok http 8000
 py server.py --public-url https://abcd-1234.ngrok-free.app   # restart with the URL
 ```
 
-Then use that `--public-url` (or type it into the dashboard generator) so the
-served payloads point back correctly.
+> Note: GitHub itself (a repo or GitHub Pages) can't run this — Pages is static
+> and can't receive the callbacks. Use a Python host (Codespaces/Render/etc.).
 
 ---
 

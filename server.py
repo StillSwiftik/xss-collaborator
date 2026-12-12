@@ -32,7 +32,9 @@ from urllib.parse import urlparse, parse_qs
 # Configuration (override with CLI args or environment variables)
 # --------------------------------------------------------------------------- #
 DEFAULT_HOST = os.environ.get("XSS_HOST", "0.0.0.0")
-DEFAULT_PORT = int(os.environ.get("XSS_PORT", "8000"))
+# Most cloud hosts (Render, Railway, Fly, Heroku, Codespaces, ...) inject the
+# port to bind on as $PORT. Honor it, then XSS_PORT, then a local default.
+DEFAULT_PORT = int(os.environ.get("PORT", os.environ.get("XSS_PORT", "8000")))
 DEFAULT_DB = os.environ.get("XSS_DB", "events.db")
 # Public URL the victim's browser can reach (e.g. an ngrok/VPS address).
 # Used when generating payloads in the dashboard.

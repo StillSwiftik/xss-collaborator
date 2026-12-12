@@ -1,0 +1,12 @@
+{
+  "name": "xss-collaborator",
+  "image": "mcr.microsoft.com/devcontainers/python:3",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "xss-collaborator",
+      "visibility": "public"
+    }
+  },
+  "postCreateCommand": "echo 'Run:  python server.py  then open the forwarded port 8000 (set it Public in the Ports tab).'"
+}

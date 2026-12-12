@@ -1,0 +1,17 @@
+# Render.com Blueprint — deploy this repo as a free public web service.
+# In the Render dashboard: New +  ->  Blueprint  ->  pick this repo.
+# It gives you a public HTTPS URL like https://xss-collaborator.onrender.com
+services:
+  - type: web
+    name: xss-collaborator
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python server.py"
+    envVars:
+      # Set these in the Render dashboard (marked sync:false so they aren't
+      # committed). Use a long random value for the share-link key.
+      - key: XSS_KEY
+        sync: false
+      - key: XSS_PASS
+        sync: false

@@ -1,0 +1,2 @@
+# No third-party dependencies — this tool uses only the Python standard library.
+# The file exists so Python hosting platforms detect the project and build it.
