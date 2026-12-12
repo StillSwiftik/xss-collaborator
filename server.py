@@ -327,8 +327,12 @@ class Handler(BaseHTTPRequestHandler):
         key = self.server.access_key
         if not key:
             return False
-        qs = parse_qs(urlparse(self.path).query)
-        return secrets.compare_digest(qs.get("key", [""])[0], key)
+        given = parse_qs(urlparse(self.path).query).get("key", [""])[0]
+        # A query string decodes "+" to a space, so keys that contain "+"
+        # (e.g. base64-style values Render generates) still match whether the
+        # link was URL-encoded or pasted raw.
+        candidates = {given, given.replace(" ", "+")}
+        return any(secrets.compare_digest(c, key) for c in candidates)
 
     def key_in_cookie(self):
         key = self.server.access_key
