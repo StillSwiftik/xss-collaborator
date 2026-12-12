@@ -27,7 +27,8 @@ server. One file, run and go.
   `<svg onload>`, attribute-breakout, `javascript:` variants).
 - 🔁 **Dual exfil channels** — `fetch` POST with an `<img>`-beacon fallback for
   strict-CSP / no-fetch environments.
-- 🔐 **Protected dashboard** with HTTP Basic auth and auto-refresh.
+- 🔐 **Protected dashboard** — log in with HTTP Basic *or* a shareable secret
+  link (`/?key=<your-secret>`); auto-refreshes in the background.
 - 💾 **SQLite storage** — survives restarts, zero setup.
 
 ---
@@ -47,9 +48,28 @@ You'll see something like:
 ```
   Dashboard : http://0.0.0.0:8000/
   Login     : admin / 9fKk2x8QpL3m
+  Share link: http://0.0.0.0:8000/?key=9fKk2x8QpL3m
 ```
 
 Open <http://127.0.0.1:8000/> and log in with the printed credentials.
+
+### Shareable secret link
+
+Instead of the login box you can hand out a single link that carries a secret
+key in the query string:
+
+```
+http://your-host:8000/?key=SomeLongComplexSecret
+```
+
+Anyone with that exact link gets in (the server drops a session cookie so the
+dashboard keeps refreshing). Set the key yourself with `--key` / `XSS_KEY`;
+if you don't, it defaults to the dashboard password.
+
+> ⚠️ A secret in a URL is convenient but weaker than real auth: it can show up
+> in server/proxy logs, browser history and `Referer` headers. Fine for a lab;
+> prefer HTTP Basic (or put it behind a reverse proxy with TLS) for anything
+> long-lived or internet-exposed. Always use a long, random key.
 
 ### Options
 
@@ -67,6 +87,7 @@ py server.py --port 8000 \
 | `--public-url` / `XSS_PUBLIC_URL` | URL victims reach; used in generated payloads      |
 | `--user` / `XSS_USER`           | Dashboard username (default `admin`)                 |
 | `--password` / `XSS_PASS`       | Dashboard password (random if unset)                 |
+| `--key` / `XSS_KEY`             | Secret for `/?key=...` share links (default: password) |
 
 ---
 

@@ -40,6 +40,9 @@ DEFAULT_PUBLIC_URL = os.environ.get("XSS_PUBLIC_URL", "")
 # Dashboard credentials. Change these before deploying anywhere reachable.
 ADMIN_USER = os.environ.get("XSS_USER", "admin")
 ADMIN_PASS = os.environ.get("XSS_PASS", "")  # auto-generated if empty
+# Shareable access key: open the dashboard with  /?key=<this>  — no login box.
+# Defaults to the dashboard password when left empty.
+ACCESS_KEY = os.environ.get("XSS_KEY", "")
 
 DB_LOCK = threading.Lock()
 
@@ -316,7 +319,30 @@ class Handler(BaseHTTPRequestHandler):
             return xff.split(",")[0].strip()
         return self.client_address[0]
 
+    def key_in_query(self):
+        """True if a valid access key is supplied as ?key=... in the URL."""
+        key = self.server.access_key
+        if not key:
+            return False
+        qs = parse_qs(urlparse(self.path).query)
+        return secrets.compare_digest(qs.get("key", [""])[0], key)
+
+    def key_in_cookie(self):
+        key = self.server.access_key
+        if not key:
+            return False
+        for part in self.headers.get("Cookie", "").split(";"):
+            if "=" in part:
+                k, v = part.strip().split("=", 1)
+                if k == "xsskey" and secrets.compare_digest(v, key):
+                    return True
+        return False
+
     def authed(self):
+        # Any of three ways: shareable ?key= link, its session cookie, or
+        # standard HTTP Basic credentials.
+        if self.key_in_query() or self.key_in_cookie():
+            return True
         expected = "Basic " + base64.b64encode(
             f"{self.server.admin_user}:{self.server.admin_pass}".encode()
         ).decode()
@@ -356,7 +382,15 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/dashboard"):
             if not self.require_auth():
                 return
-            return self.send(200, DASHBOARD_HTML)
+            extra = {}
+            # Persist a key-based login in a cookie so the dashboard's
+            # background fetches stay authorized without the ?key in every URL.
+            if self.key_in_query():
+                extra["Set-Cookie"] = (
+                    f"xsskey={self.server.access_key}; Path=/; "
+                    "HttpOnly; SameSite=Strict"
+                )
+            return self.send(200, DASHBOARD_HTML, extra=extra)
 
         if path == "/api/events":
             if not self.require_auth():
@@ -484,22 +518,28 @@ def main():
                     help="Public URL victims reach (used in generated payloads).")
     ap.add_argument("--user", default=ADMIN_USER)
     ap.add_argument("--password", default=ADMIN_PASS)
+    ap.add_argument("--key", default=ACCESS_KEY,
+                    help="Shareable access key for /?key=<...> links "
+                         "(defaults to the dashboard password).")
     args = ap.parse_args()
 
     password = args.password or secrets.token_urlsafe(12)
     generated = not args.password
+    access_key = args.key or password
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.db = init_db(args.db)
     httpd.public_url = args.public_url
     httpd.admin_pass = password
     httpd.admin_user = args.user
+    httpd.access_key = access_key
 
     print("=" * 60)
     print("  XSS Collaborator  —  authorized lab use only")
     print("=" * 60)
     print(f"  Dashboard : http://{args.host}:{args.port}/")
     print(f"  Login     : {args.user} / {password}")
+    print(f"  Share link: http://{args.host}:{args.port}/?key={access_key}")
     if generated:
         print("              (random password — set --password or XSS_PASS to fix it)")
     if args.public_url:
