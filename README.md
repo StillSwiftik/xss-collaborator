@@ -1,0 +1,124 @@
+# XSS Collaborator
+
+A lightweight, self-hosted **out-of-band (OOB) / blind-XSS catcher** for security
+labs and CTFs — a free, Burp-Collaborator-style helper focused on XSS. It serves
+injectable JavaScript probes, records every callback (URL, cookies, DOM,
+`localStorage`, referrer, user-agent, IP) and logs any raw HTTP hit to a unique
+path for pure blind detection. A password-protected dashboard shows everything
+in real time.
+
+Written in **pure Python 3 standard library** — no `pip install`, no database
+server. One file, run and go.
+
+> ⚠️ **Authorized use only.** This is a tool for testing systems you own or are
+> explicitly permitted to assess (training labs, CTFs, your own apps, sanctioned
+> engagements). Using it against systems without permission is illegal. You are
+> responsible for how you use it.
+
+---
+
+## Features
+
+- 🎯 **XSS probe** — fired payload exfiltrates `location`, `document.cookie`,
+  `referrer`, `origin`, user-agent, a DOM snapshot, and `local`/`sessionStorage`.
+- 📡 **Blind OOB detection** — any request to `/<unique-id>` is logged, so you
+  can confirm injection even when no script executes (Collaborator-style).
+- 🧰 **Payload generator** built into the dashboard (`<script>`, `<img onerror>`,
+  `<svg onload>`, attribute-breakout, `javascript:` variants).
+- 🔁 **Dual exfil channels** — `fetch` POST with an `<img>`-beacon fallback for
+  strict-CSP / no-fetch environments.
+- 🔐 **Protected dashboard** with HTTP Basic auth and auto-refresh.
+- 💾 **SQLite storage** — survives restarts, zero setup.
+
+---
+
+## Quick start
+
+```bash
+# Windows
+py server.py
+
+# macOS / Linux
+python3 server.py
+```
+
+You'll see something like:
+
+```
+  Dashboard : http://0.0.0.0:8000/
+  Login     : admin / 9fKk2x8QpL3m
+```
+
+Open <http://127.0.0.1:8000/> and log in with the printed credentials.
+
+### Options
+
+```bash
+py server.py --port 8000 \
+             --public-url https://your-tunnel.example \
+             --user admin --password changeme
+```
+
+| Flag / env var                 | Meaning                                              |
+|---------------------------------|------------------------------------------------------|
+| `--host` / `XSS_HOST`           | Bind address (default `0.0.0.0`)                     |
+| `--port` / `XSS_PORT`           | Port (default `8000`)                                |
+| `--db` / `XSS_DB`               | SQLite file (default `events.db`)                    |
+| `--public-url` / `XSS_PUBLIC_URL` | URL victims reach; used in generated payloads      |
+| `--user` / `XSS_USER`           | Dashboard username (default `admin`)                 |
+| `--password` / `XSS_PASS`       | Dashboard password (random if unset)                 |
+
+---
+
+## Making it reachable in a lab
+
+The victim's browser must be able to reach your server. For a local lab the
+target machine can hit your LAN IP directly. To expose a local instance over the
+internet, put it behind a tunnel and pass the public address:
+
+```bash
+# in one terminal
+py server.py --port 8000
+# in another, e.g. with ngrok / cloudflared
+ngrok http 8000
+py server.py --public-url https://abcd-1234.ngrok-free.app   # restart with the URL
+```
+
+Then use that `--public-url` (or type it into the dashboard generator) so the
+served payloads point back correctly.
+
+---
+
+## Using it
+
+1. Open the dashboard, set the **Public base URL** and a **probe name**.
+2. Copy a generated payload and inject it into the vulnerable field/parameter.
+3. When it executes in a victim's browser, the interaction appears in the
+   dashboard within a few seconds.
+4. For blind cases, inject the plain OOB ping URL — any hit is logged even if no
+   JavaScript runs.
+
+See [`payloads.md`](payloads.md) for a fuller cheat-sheet.
+
+---
+
+## How it works
+
+```
+victim page  --executes-->  /c/<probe>.js      (probe script served by you)
+                                   |
+                                   v
+                        collects page data
+                                   |  fetch POST  (fallback: <img> GET)
+                                   v
+your server  --stores-->  events.db  --shows-->  /  (dashboard)
+```
+
+The probe never throws on the victim side (everything is wrapped in try/catch),
+so a failed channel won't break the host page or tip off the target.
+
+---
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
