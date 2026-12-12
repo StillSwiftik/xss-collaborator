@@ -9,9 +9,10 @@ services:
     buildCommand: "pip install -r requirements.txt"
     startCommand: "python server.py"
     envVars:
-      # Set these in the Render dashboard (marked sync:false so they aren't
-      # committed). Use a long random value for the share-link key.
+      # Render generates these once and keeps them stable across restarts, so
+      # the dashboard password and the /?key=... share link stay permanent.
+      # Reveal the generated values in the Render dashboard (Environment tab).
       - key: XSS_KEY
-        sync: false
+        generateValue: true
       - key: XSS_PASS
-        sync: false
+        generateValue: true
