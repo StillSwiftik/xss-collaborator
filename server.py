@@ -22,6 +22,7 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -524,6 +525,13 @@ def main():
                     help="Shareable access key for /?key=<...> links "
                          "(defaults to the dashboard password).")
     args = ap.parse_args()
+
+    # Flush the startup banner immediately so hosted-platform logs (Render,
+    # Railway, ...) show the generated credentials instead of buffering them.
+    try:
+        sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
 
     password = args.password or secrets.token_urlsafe(12)
     generated = not args.password
